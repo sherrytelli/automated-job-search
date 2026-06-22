@@ -167,7 +167,7 @@ Store:
 
 ### Storage
 
-PostgreSQL + pgvector
+PostgreSQL + pgvector in a docker container
 
 ### Required Features
 
