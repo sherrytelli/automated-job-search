@@ -592,3 +592,12 @@ The system is successful when:
 5. Missing skills are identified.
 6. Reports are generated automatically.
 7. The architecture remains modular and agent-based.
+
+---
+
+# IMPORTANT INSTRUCTIONS
+
+- always create a new git branch before working. Never edit/create/delete in the `main` branch
+- use the command `python` instead of `python3` as i am on arch linux and not debian
+- use relevant skills when required
+- no need to test the application. i will test it my self.
