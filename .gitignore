@@ -3,3 +3,25 @@
 
 #plans
 /.agents/plans/*
+
+# Environment
+.env
+
+# IDE
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Alembic
+alembic/versions/*.pyc
+
+# Docker
+pgdata/
