@@ -1,5 +1,8 @@
 from fastapi import FastAPI
 
+from app.api.v1.auth import router as auth_router
+from app.api.v1.cv import router as cv_router
+from app.api.v1.profile import router as profile_router
 from app.core.config import settings
 
 
@@ -14,6 +17,10 @@ def create_app() -> FastAPI:
     @application.get("/health")
     async def health_check():
         return {"status": "healthy", "version": settings.APP_VERSION}
+
+    application.include_router(auth_router, prefix="/api/v1")
+    application.include_router(cv_router, prefix="/api/v1")
+    application.include_router(profile_router, prefix="/api/v1")
 
     return application
 

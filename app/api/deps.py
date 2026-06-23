@@ -1,6 +1,6 @@
 from collections.abc import AsyncGenerator
 
-from fastapi import Depends
+from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import UnauthorizedException
@@ -13,7 +13,7 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
         yield session
 
 
-async def _extract_token(request) -> str:
+async def _extract_token(request: Request) -> str:
     auth = request.headers.get("Authorization", "")
     return auth.removeprefix("Bearer ")
 
