@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.cv_agent.agent import parse_cv
 from app.api.deps import get_current_user_id, get_db
-from app.core.exceptions import NotFoundException
+from app.core.exceptions import BadRequestException, NotFoundException
 from app.repositories.candidate_repo import CandidateRepository
 from app.repositories.user_repo import UserRepository
 from app.tools.pdf_parser import extract_text_from_bytes
@@ -44,7 +44,12 @@ async def upload_cv(
             detail="Could not extract text from PDF",
         )
 
-    extraction = await parse_cv(cv_text)
+    try:
+        extraction = await parse_cv(cv_text)
+    except Exception as e:
+        raise BadRequestException(
+            f"Failed to parse CV with AI model: {e}"
+        ) from e
 
     user_repo = UserRepository(db)
     candidate_repo = CandidateRepository(db)
