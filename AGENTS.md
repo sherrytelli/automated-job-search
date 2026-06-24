@@ -600,4 +600,5 @@ The system is successful when:
 - always create a new git branch before working. Never edit/create/delete in the `main` branch
 - use the command `python` instead of `python3` as i am on arch linux and not debian
 - use relevant skills when required
+- to start the FastAPI server use the command `source env/bin/activate && fastapi dev app/main.py --host 0.0.0.0 --port 8000`
 - no need to test the application. i will test it my self.
