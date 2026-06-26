@@ -12,6 +12,7 @@ from app.agents.ranking_agent.agent import (
     _build_job_context,
 )
 from app.core.config import settings
+from app.core.llm_utils import extract_llm_text
 from app.models.all import Candidate, Job
 
 logger = logging.getLogger(__name__)
@@ -19,7 +20,7 @@ logger = logging.getLogger(__name__)
 
 def get_llm() -> ChatGoogleGenerativeAI:
     return ChatGoogleGenerativeAI(
-        model="gemini-2.5-flash",
+        model="gemini-3.1-flash-lite",
         google_api_key=settings.GOOGLE_API_KEY,
         temperature=0,
     )
@@ -56,7 +57,7 @@ async def analyze_skill_gap(
         }
     )
 
-    raw = result.content.strip()
+    raw = extract_llm_text(result.content)
     return _parse_gap_response(raw, match_score)
 
 
@@ -83,9 +84,7 @@ def _parse_gap_response(raw: str, fallback_score: int) -> SkillGapAnalysis:
             transferable_skills=data.get("transferable_skills", []),
         )
     except (json.JSONDecodeError, KeyError, ValueError):
-        logger.warning(
-            "Failed to parse LLM gap analysis response, using fallback"
-        )
+        logger.warning("Failed to parse LLM gap analysis response, using fallback")
         return SkillGapAnalysis(
             match_score=fallback_score,
             strengths=[],

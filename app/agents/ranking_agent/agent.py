@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.ranking_agent.models import RankingResult, RankingScore
 from app.agents.ranking_agent.prompts import RANKING_PROMPT
 from app.core.config import settings
+from app.core.llm_utils import extract_llm_text
 from app.models.all import Candidate, Job
 from app.repositories.job_repo import MatchRepository
 
@@ -23,7 +24,7 @@ WEIGHT_EDUCATION = 0.05
 
 def get_llm() -> ChatGoogleGenerativeAI:
     return ChatGoogleGenerativeAI(
-        model="gemini-2.5-flash",
+        model="gemini-3.1-flash-lite",
         google_api_key=settings.GOOGLE_API_KEY,
         temperature=0,
     )
@@ -56,18 +57,27 @@ class JobContext:
 
 def _build_candidate_context(candidate: Candidate) -> CandidateContext:
     skills = ", ".join(s.skill_name for s in candidate.skills) or "None"
-    experience = "; ".join(
-        f"{e.title} at {e.company} ({e.start_date or '?'} - {e.end_date or '?'})"
-        for e in candidate.experiences
-    ) or "None"
-    projects = "; ".join(
-        f"{p.name}: {p.description or ''} [Tech: {p.technologies or ''}]"
-        for p in candidate.projects
-    ) or "None"
-    education = "; ".join(
-        f"{e.degree or ''} in {e.field or ''} from {e.institution}"
-        for e in candidate.education
-    ) or "None"
+    experience = (
+        "; ".join(
+            f"{e.title} at {e.company} ({e.start_date or '?'} - {e.end_date or '?'})"
+            for e in candidate.experiences
+        )
+        or "None"
+    )
+    projects = (
+        "; ".join(
+            f"{p.name}: {p.description or ''} [Tech: {p.technologies or ''}]"
+            for p in candidate.projects
+        )
+        or "None"
+    )
+    education = (
+        "; ".join(
+            f"{e.degree or ''} in {e.field or ''} from {e.institution}"
+            for e in candidate.education
+        )
+        or "None"
+    )
 
     return CandidateContext(
         name=candidate.name,
@@ -125,13 +135,11 @@ async def _llm_rank(
         }
     )
 
-    raw = result.content.strip()
+    raw = extract_llm_text(result.content)
     return _parse_ranking_response(raw, job_ctx.job_id)
 
 
-def _parse_ranking_response(
-    raw: str, job_id: int
-) -> tuple[int, str, RankingScore]:
+def _parse_ranking_response(raw: str, job_id: int) -> tuple[int, str, RankingScore]:
     """Parse LLM response into structured ranking.
 
     Attempts JSON parsing first, falls back to heuristic extraction.
@@ -167,12 +175,16 @@ def _parse_ranking_response(
             "Failed to parse LLM ranking response for job %d, using fallback",
             job_id,
         )
-        return 50, raw, RankingScore(
-            skills_match=50,
-            experience_match=50,
-            project_relevance=50,
-            location_preference=50,
-            education_fit=50,
+        return (
+            50,
+            raw,
+            RankingScore(
+                skills_match=50,
+                experience_match=50,
+                project_relevance=50,
+                location_preference=50,
+                education_fit=50,
+            ),
         )
 
 

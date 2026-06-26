@@ -3,11 +3,12 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 
 from app.agents.search_agent.prompts import SEARCH_QUERY_PROMPT
 from app.core.config import settings
+from app.core.llm_utils import extract_llm_text
 
 
 def get_llm() -> ChatGoogleGenerativeAI:
     return ChatGoogleGenerativeAI(
-        model="gemini-2.5-flash",
+        model="gemini-3.1-flash-lite",
         google_api_key=settings.GOOGLE_API_KEY,
         temperature=0,
     )
@@ -33,4 +34,4 @@ async def generate_search_query(
             "location": location or "Not specified",
         }
     )
-    return result.content.strip()
+    return extract_llm_text(result.content)
