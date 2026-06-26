@@ -74,6 +74,9 @@ class Candidate(Base):
     search_history: Mapped[list["SearchHistory"]] = relationship(
         back_populates="candidate", cascade="all, delete-orphan"
     )
+    reports: Mapped[list["Report"]] = relationship(
+        back_populates="candidate", cascade="all, delete-orphan"
+    )
 
 
 class Skill(Base):
@@ -259,4 +262,30 @@ class SearchHistory(Base):
 
     candidate: Mapped["Candidate"] = relationship(
         back_populates="search_history"
+    )
+
+
+class Report(Base):
+    __tablename__ = "reports"
+
+    id: Mapped[int] = mapped_column(
+        Integer, primary_key=True, autoincrement=True
+    )
+    candidate_id: Mapped[int] = mapped_column(
+        ForeignKey("candidates.id"), nullable=False
+    )
+    title: Mapped[str] = mapped_column(
+        String(255), nullable=False
+    )
+    format: Mapped[str] = mapped_column(
+        String(50), nullable=False, default="markdown"
+    )
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+    )
+
+    candidate: Mapped["Candidate"] = relationship(
+        back_populates="reports"
     )
