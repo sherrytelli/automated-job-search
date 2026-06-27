@@ -25,6 +25,12 @@
       "skillPath": "config/skills/langchain-rag/SKILL.md",
       "computedHash": "53fa807b2094c4ee9136ff23a9330321c1a22959870e4a1f7bd53b753b623f94"
     },
+    "nextjs-best-practices": {
+      "source": "sickn33/antigravity-awesome-skills",
+      "sourceType": "github",
+      "skillPath": "skills/nextjs-best-practices/SKILL.md",
+      "computedHash": "5344522f15f544513456e77b858377368f24e680732af5efeb5a67bbab021bc1"
+    },
     "sql-queries": {
       "source": "anthropics/knowledge-work-plugins",
       "sourceType": "github",
