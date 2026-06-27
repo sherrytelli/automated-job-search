@@ -25,3 +25,6 @@ alembic/versions/*.pyc
 
 # Docker
 pgdata/
+
+# Playwright
+.playwright-mcp/
