@@ -1,0 +1,121 @@
+"use client";
+
+import { useState } from "react";
+import AuthGuard from "@/components/layout/auth-guard";
+import { useSearchJobs, useRunWorkflow } from "@/lib/hooks";
+import { Card, CardContent } from "@/components/ui/card";
+import SearchFilters from "@/components/search-filters";
+import JobCard from "@/components/job-card";
+import type { JobResponse } from "@/lib/api";
+import { Loader2, Search, Play } from "lucide-react";
+import { Button } from "@/components/ui/button";
+
+export default function JobsPage() {
+  const searchJobs = useSearchJobs();
+  const runWorkflow = useRunWorkflow();
+  const [results, setResults] = useState<{
+    jobs: JobResponse[];
+    total: number;
+    query_used: string;
+  } | null>(null);
+
+  const handleSearch = (query: string, location: string) => {
+    searchJobs.mutate(
+      { query: query || undefined, location: location || undefined },
+      {
+        onSuccess: (data) => setResults(data),
+      },
+    );
+  };
+
+  const handleRunWorkflow = () => {
+    runWorkflow.mutate({});
+  };
+
+  return (
+    <AuthGuard>
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <h1 className="text-2xl font-bold">Job Search</h1>
+            <p className="text-muted-foreground mt-1">
+              Search for jobs or run the full AI workflow
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            onClick={handleRunWorkflow}
+            disabled={runWorkflow.isPending}
+          >
+            {runWorkflow.isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin mr-2" />
+            ) : (
+              <Play className="h-4 w-4 mr-2" />
+            )}
+            Run AI Workflow
+          </Button>
+        </div>
+
+        <div className="mb-6">
+          <SearchFilters onSearch={handleSearch} isLoading={searchJobs.isPending} />
+        </div>
+
+        {searchJobs.isPending && (
+          <div className="flex items-center justify-center py-12">
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          </div>
+        )}
+
+        {searchJobs.isError && (
+          <Card className="py-8 text-center">
+            <CardContent>
+              <p className="text-sm text-destructive">
+                {searchJobs.error.message}
+              </p>
+            </CardContent>
+          </Card>
+        )}
+
+        {results && (
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Search className="h-4 w-4" />
+              Found {results.total} jobs for &ldquo;{results.query_used}&rdquo;
+            </div>
+
+            {results.jobs.length === 0 ? (
+              <Card className="py-8 text-center">
+                <CardContent>
+                  <p className="text-muted-foreground">
+                    No jobs found. Try a different search query.
+                  </p>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {results.jobs.map((job) => (
+                  <JobCard
+                    key={job.id}
+                    job={{ ...job, match_score: null, reasoning: null, scores: null }}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {!results && !searchJobs.isPending && (
+          <Card className="py-12 text-center">
+            <CardContent>
+              <Search className="h-12 w-12 mx-auto text-muted-foreground" />
+              <h3 className="mt-4 text-lg font-semibold">Search for jobs</h3>
+              <p className="mt-2 text-sm text-muted-foreground max-w-md mx-auto">
+                Enter a job title, keyword, or company to search across multiple job platforms.
+              </p>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    </AuthGuard>
+  );
+}
