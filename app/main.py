@@ -5,6 +5,7 @@ from app.api.v1.cv import router as cv_router
 from app.api.v1.jobs import router as jobs_router
 from app.api.v1.profile import router as profile_router
 from app.api.v1.reports import router as reports_router
+from app.api.v1.workflow import router as workflow_router
 from app.core.config import settings
 
 
@@ -25,6 +26,7 @@ def create_app() -> FastAPI:
     application.include_router(profile_router, prefix="/api/v1")
     application.include_router(jobs_router, prefix="/api/v1")
     application.include_router(reports_router, prefix="/api/v1")
+    application.include_router(workflow_router, prefix="/api/v1")
 
     return application
 
