@@ -6,12 +6,13 @@
 
 **Page:** `/register`
 **Severity:** Critical
+**Status:** FIXED
 
 The registration API call succeeds (user is created, tokens are returned), but the frontend displays "Internal Server Error" in the error alert.
 
-**Root cause:** The `handleSubmit` function in `app/(auth)/register/page.tsx` calls `post<TokenResponse>("/auth/register", ...)`. The backend returns `200` with `{ access_token, refresh_token, token_type }`. However, the error state is being set — likely because `setTokens` or the subsequent `router.push` triggers a re-render that causes an unhandled exception during zustand hydration or the `AuthProvider` state update. The user is actually registered and can login afterwards.
+**Root cause:** The `handleSubmit` function in `app/(auth)/register/page.tsx` called `router.push()` inside the same `try/catch` as the API call. Navigation errors (e.g., from unmounting during re-render) were caught and displayed as registration errors.
 
-**Fix needed:** Investigate the error path in `handleSubmit`. The `catch` block catches the error from `post()`, but the error might be thrown by `setTokens()` or `router.push()` after a successful POST. Add error boundaries and log the actual error.
+**Fix:** Moved `router.push("/dashboard")` outside the try-catch block. A `success` flag tracks API success, and navigation only occurs after the try-catch completes. (`frontend/src/app/(auth)/register/page.tsx:34-50`)
 
 ---
 
@@ -19,28 +20,18 @@ The registration API call succeeds (user is created, tokens are returned), but t
 
 **Page:** `/jobs`
 **Severity:** Critical
+**Status:** FIXED
 
 Clicking "Run AI Workflow" shows a spinner, the API call completes, but nothing happens visually — no redirect, no success message, no error display.
 
-**Root cause:** In `app/(dashboard)/jobs/page.tsx:31-33`:
+**Root cause:** The `handleRunWorkflow` callback fired the mutation but had no `onSuccess` or `onError` handlers. The `onSuccess` in `useRunWorkflow` only invalidated queries, but nothing on the `/jobs` page reacted to those invalidations.
 
-```ts
-const handleRunWorkflow = () => {
-  runWorkflow.mutate({});
-};
-```
+**Additional root cause:** The workflow takes 2+ minutes (multiple LLM calls + JSearch API). The Next.js proxy (`/api/:path*` → `localhost:8000`) times out before the backend finishes, returning a 500 to the frontend.
 
-The mutation fires but:
-- The response is completely ignored (no `onSuccess` callback with navigation)
-- There's no `onError` handler to show errors
-- The `onSuccess` in `useRunWorkflow` only invalidates queries, but nothing on the `/jobs` page reacts to those invalidated queries
-- The workflow takes 30-60+ seconds (multiple LLM calls), so even if it succeeds, the user has no idea
-
-**Fix needed:**
-- Add `onSuccess` to redirect to `/reports` or show the result inline
-- Add `onError` to display the error message
-- Show a persistent loading state with progress indication
-- Consider polling or SSE for long-running workflows
+**Fix:** Converted workflow to background task + polling pattern:
+- Backend: `POST /workflow/run` now starts the workflow as a background task and returns a `task_id` immediately. `GET /workflow/status/{task_id}` returns current status (pending/running/completed/failed). Task results stored in-memory via `app/core/task_store.py`.
+- Frontend: `useRunWorkflow` mutation starts the task, then `useWorkflowStatus` polls the status endpoint every 3 seconds. On completion, invalidates queries and redirects to `/reports`. Shows blue info banner while running and error banner on failure.
+- Also fixed embedding dimension mismatch: DB columns were 768 but model outputs 3072. Created migration `d361808e735e` to alter `candidates.summary_embedding` and `jobs.description_embedding` to `Vector(3072)`.
 
 ---
 
@@ -48,15 +39,15 @@ The mutation fires but:
 
 **Page:** `/reports`
 **Severity:** High
+**Status:** FIXED
 
 Clicking "Generate Report" returns the error: `No job matches found. Search for jobs and get recommendations first.`
 
 **Root cause:** The report generation endpoint (`POST /api/v1/reports/generate`) requires ranked jobs in the `job_matches` table. But there's no way in the UI to trigger ranking without running the full workflow. The search endpoint only stores raw jobs — it doesn't run the ranking agent.
 
-**Fix needed:**
-- Either auto-run ranking after search, or
-- Show a clearer message guiding the user to run the AI Workflow first, or
-- Add a "Rank jobs" step to the search flow
+**Fix:** Added contextual guidance links in the error message. When the error contains "No job matches found", a link to `/jobs` is shown ("Go to Job Search and run the AI Workflow first"). When the error contains "No profile found", a link to `/profile` is shown ("Upload your CV to create a profile"). (`frontend/src/app/(dashboard)/reports/page.tsx:39-57`)
+
+**Note:** The workflow endpoint also lacked a global exception handler, so unhandled errors returned generic "Internal Server Error" with no details. Added a global exception handler to `app/main.py` that logs the traceback and returns the actual error message in the response.
 
 ---
 
@@ -66,22 +57,13 @@ Clicking "Generate Report" returns the error: `No job matches found. Search for 
 
 **Page:** All protected routes
 **Severity:** Medium
+**Status:** FIXED
 
 When tokens are set in localStorage and the user navigates to a protected route (e.g., `/dashboard`), the `AuthGuard` component's `useEffect` fires before zustand rehydrates from localStorage, causing a redirect to `/login`.
 
-**Root cause:** In `components/layout/auth-guard.tsx`:
+**Root cause:** In `components/layout/auth-guard.tsx`, the `useEffect` checked `isAuthenticated` before zustand's `persist` middleware rehydrated from localStorage. On initial render, `isAuthenticated` was `false` (default state), triggering an immediate redirect.
 
-```ts
-useEffect(() => {
-  if (!isAuthenticated) {
-    router.push("/login");
-  }
-}, [isAuthenticated, router]);
-```
-
-On initial render, `isAuthenticated` is `false` (default state) before zustand's `persist` middleware rehydrates from localStorage. The `useEffect` fires immediately and redirects.
-
-**Fix needed:** Add a `isHydrated` state to the zustand store, or use `useAuthStore.persist.hasHydrated()` to delay the redirect check until hydration completes.
+**Fix:** Added `_hasHydrated` state to the zustand store with an `onRehydrateStorage` callback. The `AuthGuard` now waits for hydration to complete before checking authentication. If not hydrated, it returns `null` (no flash of login page). (`frontend/src/stores/auth.ts:10,20-23,34-36`, `frontend/src/components/layout/auth-guard.tsx:9,13,18`)
 
 ---
 
@@ -89,6 +71,7 @@ On initial render, `isAuthenticated` is `false` (default state) before zustand's
 
 **Page:** `/login`
 **Severity:** Medium
+**Status:** OPEN
 
 Clicking the "Sign in" button via Playwright's `browser_click` times out after 5 seconds. The form only submits when pressing Enter.
 
@@ -102,6 +85,7 @@ Clicking the "Sign in" button via Playwright's `browser_click` times out after 5
 
 **Page:** `/jobs`
 **Severity:** Medium
+**Status:** OPEN
 
 After searching, job cards show no match score badge — they display `null` for `match_score`.
 
@@ -125,6 +109,7 @@ This is by design (search returns raw, unranked results), but it's confusing bec
 
 **All pages**
 **Severity:** Low
+**Status:** OPEN
 
 Errors are displayed inline in the page content (e.g., red text in a card). There's no toast notification system for transient errors like failed API calls.
 
@@ -136,6 +121,7 @@ Errors are displayed inline in the page content (e.g., red text in a card). Ther
 
 **All pages**
 **Severity:** Low
+**Status:** OPEN
 
 Pages show a centered spinner (`Loader2` icon) while loading. There are no skeleton placeholder layouts that match the final content shape.
 
@@ -147,16 +133,17 @@ Pages show a centered spinner (`Loader2` icon) while loading. There are no skele
 
 **Page:** `/jobs`
 **Severity:** Low
+**Status:** FIXED
 
-In `lib/hooks.ts:158`, the `useRunWorkflow` mutation types the response as `unknown`:
+In `lib/hooks.ts:158`, the `useRunWorkflow` mutation typed the response as `unknown`:
 
 ```ts
 mutationFn: (data: {...}) => post<unknown>("/workflow/run", data, token),
 ```
 
-The actual response is `WorkflowResponse` (defined in `lib/api.ts`). This means even if the result were used, TypeScript wouldn't provide type safety.
+The actual response is `WorkflowResponse` (defined in `lib/api.ts`). This meant TypeScript couldn't provide type safety.
 
-**Fix needed:** Change `post<unknown>` to `post<WorkflowResponse>`.
+**Fix:** Changed `post<unknown>` to `post<WorkflowResponse>` and added the `WorkflowResponse` import. (`frontend/src/lib/hooks.ts:21,159`)
 
 ---
 
@@ -164,6 +151,7 @@ The actual response is `WorkflowResponse` (defined in `lib/api.ts`). This means 
 
 **Page:** All pages (mobile viewport)
 **Severity:** Low
+**Status:** OPEN
 
 The navbar nav links are hidden on mobile (`hidden md:flex`). There's no hamburger menu or mobile drawer.
 
@@ -175,24 +163,34 @@ The navbar nav links are hidden on mobile (`hidden md:flex`). There's no hamburg
 
 **Page:** `/dashboard`
 **Severity:** Low
+**Status:** OPEN (by design)
 
-The dashboard shows "Welcome back, test3" where "test3" is the email prefix, not the name extracted from the CV ("John Smith").
+The dashboard shows "Welcome back, testfix" where "testfix" is the email prefix, not the name extracted from the CV ("Sarah Chen").
 
-**Root cause:** The profile `name` field is `null` after CV upload because the test CV's name extraction returned `null` (the test PDF was minimal). The dashboard fallback uses the email prefix.
+**Root cause:** The profile `name` field is set from the CV extraction. If the CV parser doesn't extract a clear name, the backend falls back to the email prefix. The test CV's name extraction returns the email prefix because the `cv_analysis_node` in `workflow.py` uses `user_email.split("@")[0]`.
 
-**Fix needed:** This is expected behavior when the CV doesn't contain a clear name. The profile editor allows setting the name manually.
+**Fix needed:** This is partially expected behavior. The CV parser should extract the name from the CV text. The profile editor allows setting the name manually as a workaround.
 
 ---
 
 ## Summary
 
-| Severity | Count | Key Issues |
-|---|---|---|
-| Critical | 3 | Register error display, workflow button dead end, report generation blocked |
-| Medium | 3 | Auth race condition, login click timeout, no match scores after search |
-| Low | 5 | No toasts, no skeletons, wrong type, no mobile nav, name fallback |
+| Severity | Fixed | Open | Key Open Issues |
+|---|---|---|---|
+| Critical | 3 | 0 | — |
+| Medium | 1 | 2 | Login button click, no match scores after search |
+| Low | 1 | 4 | No toasts, no skeletons, no mobile nav, name fallback |
 
-The most impactful fixes would be:
-1. Making the "Run AI Workflow" button show results or redirect
-2. Fixing the register error display
-3. Adding the auth hydration check
+### Recently Fixed
+1. Register error display — moved navigation out of try-catch
+2. Run AI Workflow button — added onSuccess redirect, error display, loading banner
+3. Workflow HTTP timeout — converted to background task + polling pattern
+4. Report generation — added contextual guidance links in error messages
+5. Auth hydration race — added `_hasHydrated` state to zustand store
+6. Workflow type safety — changed `unknown` to `WorkflowResponse`
+7. Global exception handler — added to `app/main.py` for better error reporting
+8. Embedding dimension mismatch — migration to Vector(3072)
+
+### Highest Priority Open Issues
+1. **Login button click** — base-ui Button component doesn't propagate `type="submit"` clicks correctly.
+2. **No toast system** — Errors only shown inline; no transient notification system.
