@@ -1,8 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import AuthGuard from "@/components/layout/auth-guard";
-import { useSearchJobs, useRunWorkflow } from "@/lib/hooks";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  useSearchJobs,
+  useRunWorkflow,
+  useWorkflowStatus,
+} from "@/lib/hooks";
 import { Card, CardContent } from "@/components/ui/card";
 import SearchFilters from "@/components/search-filters";
 import JobCard from "@/components/job-card";
@@ -11,8 +17,12 @@ import { Loader2, Search, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default function JobsPage() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
   const searchJobs = useSearchJobs();
   const runWorkflow = useRunWorkflow();
+  const [taskId, setTaskId] = useState<string | null>(null);
+  const workflowStatus = useWorkflowStatus(taskId, !!taskId);
   const [results, setResults] = useState<{
     jobs: JobResponse[];
     total: number;
@@ -29,8 +39,21 @@ export default function JobsPage() {
   };
 
   const handleRunWorkflow = () => {
-    runWorkflow.mutate({});
+    runWorkflow.mutate({}, {
+      onSuccess: (data) => {
+        setTaskId(data.task_id);
+      },
+    });
   };
+
+  useEffect(() => {
+    if (workflowStatus.data?.status === "completed") {
+      queryClient.invalidateQueries({ queryKey: ["recommendations"] });
+      queryClient.invalidateQueries({ queryKey: ["reports"] });
+      queryClient.invalidateQueries({ queryKey: ["profile"] });
+      router.push("/reports");
+    }
+  }, [workflowStatus.data?.status, queryClient, router]);
 
   return (
     <AuthGuard>
@@ -45,9 +68,9 @@ export default function JobsPage() {
           <Button
             variant="outline"
             onClick={handleRunWorkflow}
-            disabled={runWorkflow.isPending}
+            disabled={runWorkflow.isPending || workflowStatus.data?.status === "running" || workflowStatus.data?.status === "pending"}
           >
-            {runWorkflow.isPending ? (
+            {runWorkflow.isPending || workflowStatus.data?.status === "running" || workflowStatus.data?.status === "pending" ? (
               <Loader2 className="h-4 w-4 animate-spin mr-2" />
             ) : (
               <Play className="h-4 w-4 mr-2" />
@@ -55,6 +78,24 @@ export default function JobsPage() {
             Run AI Workflow
           </Button>
         </div>
+
+        {runWorkflow.isError && (
+          <div className="mb-4 rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+            {runWorkflow.error.message}
+          </div>
+        )}
+
+        {workflowStatus.data?.status === "failed" && (
+          <div className="mb-4 rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+            Workflow failed: {workflowStatus.data.error || "Unknown error"}
+          </div>
+        )}
+
+        {(runWorkflow.isPending || workflowStatus.data?.status === "running" || workflowStatus.data?.status === "pending") && (
+          <div className="mb-4 rounded-md bg-blue-50 dark:bg-blue-950 p-3 text-sm text-blue-700 dark:text-blue-300">
+            Running AI workflow — searching jobs, ranking matches, generating report. This may take a minute...
+          </div>
+        )}
 
         <div className="mb-6">
           <SearchFilters onSearch={handleSearch} isLoading={searchJobs.isPending} />
