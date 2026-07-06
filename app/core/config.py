@@ -23,6 +23,10 @@ class Settings(BaseSettings):
     # RapidAPI (JSearch)
     RAPIDAPI_KEY: str = ""
 
+    # Location filter
+    DEFAULT_SEARCH_LOCATION: str = "Karachi and Lahore, Pakistan"
+    ALLOWED_LOCATIONS: list[str] = ["Karachi", "Lahore"]
+
     model_config = {"env_file": ".env", "extra": "ignore"}
 
 

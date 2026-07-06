@@ -198,9 +198,21 @@ Optional:
 * LinkedIn
 * Indeed
 
+### Location
+
+All job searches are restricted to **Karachi and Lahore, Pakistan**.
+
+Location is configured in `app/core/config.py` via:
+* `DEFAULT_SEARCH_LOCATION`: Defaults to "Karachi and Lahore, Pakistan"
+* `ALLOWED_LOCATIONS`: Defaults to ["Karachi", "Lahore", "Pakistan"]
+
+The JSearch client automatically:
+1. Appends the default location to search queries
+2. Filters out results that don't match allowed locations
+
 ### Responsibilities
 
-* Search jobs
+* Search jobs (restricted to Karachi and Lahore, Pakistan)
 * Normalize job data
 * Remove duplicates
 
