@@ -39,6 +39,20 @@ export default function ReportsPage() {
         {generateReport.isError && (
           <div className="mb-4 rounded-md bg-destructive/10 p-3 text-sm text-destructive">
             {generateReport.error.message}
+            {generateReport.error.message.includes("No job matches found") && (
+              <div className="mt-2">
+                <Link href="/jobs" className="font-medium text-primary hover:underline">
+                  Go to Job Search and run the AI Workflow first
+                </Link>
+              </div>
+            )}
+            {generateReport.error.message.includes("No profile found") && (
+              <div className="mt-2">
+                <Link href="/profile" className="font-medium text-primary hover:underline">
+                  Upload your CV to create a profile
+                </Link>
+              </div>
+            )}
           </div>
         )}
 
