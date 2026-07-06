@@ -28,3 +28,6 @@ pgdata/
 
 # Playwright
 .playwright-mcp/
+
+#test CV
+test_cv.pdf
