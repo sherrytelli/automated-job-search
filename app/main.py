@@ -1,4 +1,7 @@
-from fastapi import FastAPI
+import logging
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 
 from app.api.v1.auth import router as auth_router
 from app.api.v1.cv import router as cv_router
@@ -8,6 +11,8 @@ from app.api.v1.reports import router as reports_router
 from app.api.v1.workflow import router as workflow_router
 from app.core.config import settings
 
+logger = logging.getLogger(__name__)
+
 
 def create_app() -> FastAPI:
     application = FastAPI(
@@ -16,6 +21,14 @@ def create_app() -> FastAPI:
         docs_url="/docs",
         redoc_url="/redoc",
     )
+
+    @application.exception_handler(Exception)
+    async def global_exception_handler(request: Request, exc: Exception):
+        logger.exception("Unhandled exception: %s %s", request.method, request.url.path)
+        return JSONResponse(
+            status_code=500,
+            content={"detail": str(exc)},
+        )
 
     @application.get("/health")
     async def health_check():
