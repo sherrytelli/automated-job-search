@@ -18,6 +18,7 @@ import {
   type JobSearchResponse,
   type CVUploadResponse,
   type SkillResponse,
+  type WorkflowResponse,
 } from "./api";
 
 export function useProfile() {
@@ -146,6 +147,18 @@ export function useGenerateReport() {
   });
 }
 
+export interface WorkflowTaskStartResponse {
+  task_id: string;
+  message: string;
+}
+
+export interface WorkflowTaskStatusResponse {
+  task_id: string;
+  status: "pending" | "running" | "completed" | "failed";
+  result: WorkflowResponse | null;
+  error: string | null;
+}
+
 export function useRunWorkflow() {
   const queryClient = useQueryClient();
   const token = getToken();
@@ -155,11 +168,21 @@ export function useRunWorkflow() {
       search_location?: string;
       num_pages?: number;
       report_format?: string;
-    }) => post<unknown>("/workflow/run", data, token),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["recommendations"] });
-      queryClient.invalidateQueries({ queryKey: ["reports"] });
-      queryClient.invalidateQueries({ queryKey: ["profile"] });
+    }) => post<WorkflowTaskStartResponse>("/workflow/run", data, token),
+  });
+}
+
+export function useWorkflowStatus(taskId: string | null, enabled = false) {
+  const token = getToken();
+  return useQuery({
+    queryKey: ["workflow-status", taskId],
+    queryFn: () =>
+      get<WorkflowTaskStatusResponse>(`/workflow/status/${taskId}`, token),
+    enabled: !!token && !!taskId && enabled,
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
+      if (status === "completed" || status === "failed") return false;
+      return 3000;
     },
   });
 }
