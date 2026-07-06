@@ -31,17 +31,22 @@ export default function RegisterPage() {
 
     setLoading(true);
 
+    let success = false;
     try {
       const data = await post<TokenResponse>("/auth/register", {
         email,
         password,
       });
       setTokens(data.access_token, data.refresh_token);
-      router.push("/dashboard");
+      success = true;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Registration failed");
     } finally {
       setLoading(false);
+    }
+
+    if (success) {
+      router.push("/dashboard");
     }
   };
 
