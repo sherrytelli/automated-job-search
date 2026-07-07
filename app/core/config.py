@@ -25,7 +25,7 @@ class Settings(BaseSettings):
 
     # Location filter
     DEFAULT_SEARCH_LOCATION: str = "Karachi and Lahore, Pakistan"
-    ALLOWED_LOCATIONS: list[str] = ["Karachi", "Lahore"]
+    ALLOWED_LOCATIONS: list[str] = ["Karachi", "Lahore", "Pakistan"]
 
     model_config = {"env_file": ".env", "extra": "ignore"}
 
