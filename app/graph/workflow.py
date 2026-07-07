@@ -16,6 +16,7 @@ from app.agents.memory_agent.agent import (
 from app.agents.ranking_agent.agent import rank_and_store
 from app.agents.report_agent.agent import format_report, generate_report_data
 from app.agents.search_agent.agent import generate_search_query
+from app.core.config import settings
 from app.graph.state import AgentState
 from app.models.all import Job, JobMatch
 from app.repositories.candidate_repo import CandidateRepository
@@ -259,9 +260,13 @@ async def job_search_node(state: AgentState, db: AsyncSession) -> dict[str, Any]
     # Call JSearch API
     try:
         client = JSearchClient()
+        search_location = state.get("search_location") or ""
+        # If location matches default (multi-city), let client search each city separately
+        if search_location and search_location.lower() == settings.DEFAULT_SEARCH_LOCATION.lower():
+            search_location = ""
         raw_jobs = await client.search(
             query=search_query,
-            location=state.get("search_location") or "",
+            location=search_location,
             num_pages=state.get("num_pages", 1),
         )
     except JSearchAPIError as e:
