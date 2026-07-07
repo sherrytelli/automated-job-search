@@ -486,4 +486,4 @@ git checkout -b feature/your-feature-name
 
 ## License
 
-Refer to [LICENSE.md](LICENSE.md) for license information.
+Refer to [LICENSE](LICENSE) for license information.
