@@ -11,11 +11,27 @@ import {
   useRecommendations,
 } from "@/lib/hooks";
 import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import SearchFilters from "@/components/search-filters";
 import JobCard from "@/components/job-card";
 import type { JobResponse } from "@/lib/api";
-import { Loader2, Search, Play } from "lucide-react";
+import { Search, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
+
+function JobCardSkeleton() {
+  return (
+    <Card>
+      <CardContent className="p-4 space-y-3">
+        <Skeleton className="h-5 w-3/4" />
+        <Skeleton className="h-4 w-1/2" />
+        <div className="flex gap-2">
+          <Skeleton className="h-5 w-16" />
+          <Skeleton className="h-5 w-20" />
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
 
 export default function JobsPage() {
   const router = useRouter();
@@ -73,11 +89,7 @@ export default function JobsPage() {
               onClick={() => recommendations.refetch()}
               disabled={recommendations.isFetching}
             >
-              {recommendations.isFetching ? (
-                <Loader2 className="h-4 w-4 animate-spin mr-2" />
-              ) : (
-                <Search className="h-4 w-4 mr-2" />
-              )}
+              <Search className="h-4 w-4 mr-2" />
               Get Recommendations
             </Button>
             <Button
@@ -86,7 +98,7 @@ export default function JobsPage() {
               disabled={runWorkflow.isPending || workflowStatus.data?.status === "running" || workflowStatus.data?.status === "pending"}
             >
               {runWorkflow.isPending || workflowStatus.data?.status === "running" || workflowStatus.data?.status === "pending" ? (
-                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                <span className="h-4 w-4 animate-spin mr-2 rounded-full border-2 border-current border-t-transparent" />
               ) : (
                 <Play className="h-4 w-4 mr-2" />
               )}
@@ -94,12 +106,6 @@ export default function JobsPage() {
             </Button>
           </div>
         </div>
-
-        {runWorkflow.isError && (
-          <div className="mb-4 rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-            {runWorkflow.error.message}
-          </div>
-        )}
 
         {workflowStatus.data?.status === "failed" && (
           <div className="mb-4 rounded-md bg-destructive/10 p-3 text-sm text-destructive">
@@ -118,19 +124,11 @@ export default function JobsPage() {
         </div>
 
         {searchJobs.isPending && (
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <JobCardSkeleton key={i} />
+            ))}
           </div>
-        )}
-
-        {searchJobs.isError && (
-          <Card className="py-8 text-center">
-            <CardContent>
-              <p className="text-sm text-destructive">
-                {searchJobs.error.message}
-              </p>
-            </CardContent>
-          </Card>
         )}
 
         {results && (
