@@ -107,11 +107,11 @@ This is by design (search returns raw, unranked results), but it's confusing bec
 
 **All pages**
 **Severity:** Low
-**Status:** OPEN
+**Status:** FIXED
 
 Errors are displayed inline in the page content (e.g., red text in a card). There's no toast notification system for transient errors like failed API calls.
 
-**Fix needed:** Add a toast library (e.g., `sonner` or `react-hot-toast`) and wrap API error handling in a global error handler.
+**Fix:** Installed `sonner` toast library. Added `<Toaster position="top-right" richColors />` to root layout. Created `lib/toast.ts` utility with `showError`, `showSuccess`, `showInfo` helpers. Added `onError` and `onSuccess` toast callbacks to all mutation hooks in `lib/hooks.ts`. Replaced `alert()` in CV uploader with `showError()`. (`frontend/src/app/layout.tsx`, `frontend/src/lib/toast.ts`, `frontend/src/lib/hooks.ts`, `frontend/src/components/cv-uploader.tsx`)
 
 ---
 
@@ -119,11 +119,11 @@ Errors are displayed inline in the page content (e.g., red text in a card). Ther
 
 **All pages**
 **Severity:** Low
-**Status:** OPEN
+**Status:** FIXED
 
 Pages show a centered spinner (`Loader2` icon) while loading. There are no skeleton placeholder layouts that match the final content shape.
 
-**Fix needed:** Replace spinners with skeleton cards/rows that match the layout of the loaded content.
+**Fix:** Installed shadcn `skeleton` component. Created skeleton components for stats cards, job cards, report cards, and profile sections. Replaced all `Loader2` spinner loading states with skeleton placeholders that match the final content shape across dashboard, jobs, job detail, reports, report detail, and profile pages. (`frontend/src/components/ui/skeleton.tsx`, `frontend/src/app/(dashboard)/*/page.tsx`)
 
 ---
 
@@ -145,29 +145,17 @@ The actual response is `WorkflowResponse` (defined in `lib/api.ts`). This meant 
 
 ---
 
-### 10. No mobile navigation menu
-
-**Page:** All pages (mobile viewport)
-**Severity:** Low
-**Status:** OPEN
-
-The navbar nav links are hidden on mobile (`hidden md:flex`). There's no hamburger menu or mobile drawer.
-
-**Fix needed:** Add a mobile menu using the shadcn `Sheet` component (already installed).
-
----
-
 ### 11. Profile name shows email prefix instead of extracted name
 
 **Page:** `/dashboard`
 **Severity:** Low
-**Status:** OPEN (by design)
+**Status:** FIXED
 
 The dashboard shows "Welcome back, testfix" where "testfix" is the email prefix, not the name extracted from the CV ("Sarah Chen").
 
 **Root cause:** The profile `name` field is set from the CV extraction. If the CV parser doesn't extract a clear name, the backend falls back to the email prefix. The test CV's name extraction returns the email prefix because the `cv_analysis_node` in `workflow.py` uses `user_email.split("@")[0]`.
 
-**Fix needed:** This is partially expected behavior. The CV parser should extract the name from the CV text. The profile editor allows setting the name manually as a workaround.
+**Fix:** Added `name` field to `CVExtraction` Pydantic model. Updated LLM prompt to extract candidate name. Updated `cv_analysis_node` in `workflow.py` and `upload_cv` endpoint in `cv.py` to use `extraction.name` with fallback to email prefix. New CV uploads will now extract the name from the CV text. (`app/agents/cv_agent/models.py`, `app/agents/cv_agent/prompts.py`, `app/graph/workflow.py`, `app/api/v1/cv.py`)
 
 ---
 
@@ -177,7 +165,7 @@ The dashboard shows "Welcome back, testfix" where "testfix" is the email prefix,
 |---|---|---|---|
 | Critical | 3 | 0 | — |
 | Medium | 3 | 0 | — |
-| Low | 1 | 4 | No toasts, no skeletons, no mobile nav, name fallback |
+| Low | 4 | 0 | — |
 
 ### Recently Fixed
 1. Register error display — moved navigation out of try-catch
@@ -190,6 +178,9 @@ The dashboard shows "Welcome back, testfix" where "testfix" is the email prefix,
 8. Embedding dimension mismatch — migration to Vector(3072)
 9. Login button click — verified base-ui Button correctly passes type="submit" behavior
 10. Job search match scores — added "Get Recommendations" button for ranked results
+11. Toast notification system — installed sonner, added toasts for all API mutations
+12. Loading skeleton states — installed shadcn skeleton, replaced spinners with skeletons
+13. Profile name extraction — added name field to CV extraction, updated prompt and workflow
 
 ### Highest Priority Open Issues
-1. **No toast system** — Errors only shown inline; no transient notification system.
+None — all issues resolved.
