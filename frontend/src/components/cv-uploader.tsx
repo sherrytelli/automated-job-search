@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useUploadCV } from "@/lib/hooks";
+import { showError } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Upload, Loader2, CheckCircle2 } from "lucide-react";
@@ -26,7 +27,7 @@ export default function CVUploader() {
   const handleFile = useCallback(
     (file: File) => {
       if (file.type !== "application/pdf") {
-        alert("Please upload a PDF file");
+        showError("Please upload a PDF file");
         return;
       }
       uploadCV.mutate(file, {
