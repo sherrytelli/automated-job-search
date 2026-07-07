@@ -5,17 +5,61 @@ import AuthGuard from "@/components/layout/auth-guard";
 import { useReport } from "@/lib/hooks";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import LinkButton from "@/components/link-button";
 import ReportViewer from "@/components/report-viewer";
 import { formatDistanceToNow } from "date-fns";
 import {
-  Loader2,
   ArrowLeft,
   TrendingUp,
   AlertTriangle,
   BookOpen,
 } from "lucide-react";
 import Link from "next/link";
+
+function ReportDetailSkeleton() {
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <div className="space-y-2">
+            <Skeleton className="h-7 w-2/3" />
+            <div className="flex gap-3">
+              <Skeleton className="h-5 w-20" />
+              <Skeleton className="h-4 w-24" />
+            </div>
+          </div>
+        </CardHeader>
+      </Card>
+      <Card>
+        <CardHeader>
+          <Skeleton className="h-5 w-28" />
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+              <div className="space-y-1 flex-1">
+                <Skeleton className="h-4 w-1/2" />
+                <Skeleton className="h-3 w-1/3" />
+              </div>
+              <Skeleton className="h-5 w-12" />
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <Skeleton className="h-5 w-24" />
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-4 w-full" />
+          ))}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
 
 export default function ReportDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -31,9 +75,7 @@ export default function ReportDetailPage({ params }: { params: Promise<{ id: str
         </LinkButton>
 
         {isLoading ? (
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-          </div>
+          <ReportDetailSkeleton />
         ) : error ? (
           <Card className="py-8 text-center">
             <CardContent>
