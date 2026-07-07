@@ -112,14 +112,14 @@ async def cv_analysis_node(state: AgentState, db: AsyncSession) -> dict[str, Any
         await candidate_repo.clear_submodels(candidate.id)
         candidate = await candidate_repo.update(
             candidate,
-            name=user_email.split("@")[0] if user_email else None,
+            name=extraction.name or (user_email.split("@")[0] if user_email else None),
             email=user_email,
             summary=extraction.summary,
         )
     else:
         candidate = await candidate_repo.create(
             user_id=candidate_id,
-            name=user_email.split("@")[0] if user_email else None,
+            name=extraction.name or (user_email.split("@")[0] if user_email else None),
             email=user_email,
             summary=extraction.summary,
         )
