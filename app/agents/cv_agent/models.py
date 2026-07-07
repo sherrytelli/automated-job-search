@@ -30,6 +30,7 @@ class CertificationItem(BaseModel):
 
 
 class CVExtraction(BaseModel):
+    name: str
     skills: list[str]
     experience: list[ExperienceItem]
     projects: list[ProjectItem]
