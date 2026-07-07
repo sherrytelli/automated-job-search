@@ -6,6 +6,7 @@ import { useJobAnalysis } from "@/lib/hooks";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import LinkButton from "@/components/link-button";
 import { Separator } from "@/components/ui/separator";
 import SkillGapChart from "@/components/skill-gap-chart";
@@ -14,12 +15,60 @@ import {
   Building2,
   DollarSign,
   ExternalLink,
-  Loader2,
   ArrowLeft,
   Lightbulb,
   BookOpen,
   LinkIcon,
 } from "lucide-react";
+
+function JobDetailSkeleton() {
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <div className="flex items-start justify-between gap-4">
+            <div className="space-y-2 flex-1">
+              <Skeleton className="h-7 w-2/3" />
+              <Skeleton className="h-4 w-1/3" />
+              <div className="flex gap-3 mt-2">
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-4 w-20" />
+                <Skeleton className="h-5 w-16" />
+              </div>
+            </div>
+            <div className="text-right space-y-1">
+              <Skeleton className="h-9 w-16 ml-auto" />
+              <Skeleton className="h-3 w-12 ml-auto" />
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <Skeleton className="h-9 w-28" />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <Skeleton className="h-5 w-32" />
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-4 w-full" />
+          ))}
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <Skeleton className="h-5 w-28" />
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Skeleton key={i} className="h-20 w-full" />
+          ))}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
 
 export default function JobDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -35,9 +84,7 @@ export default function JobDetailPage({ params }: { params: Promise<{ id: string
         </LinkButton>
 
         {isLoading ? (
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-          </div>
+          <JobDetailSkeleton />
         ) : error ? (
           <Card className="py-8 text-center">
             <CardContent>
