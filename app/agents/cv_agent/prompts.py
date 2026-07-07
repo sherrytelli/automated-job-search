@@ -1,6 +1,7 @@
 CV_EXTRACTION_PROMPT = """You are an expert CV/resume parser. Extract structured information from the following CV text.
 
 Return a JSON object with the following fields:
+- name: the candidate's full name (e.g., "Sarah Chen")
 - skills: list of skill names (e.g., ["Python", "FastAPI", "Docker"])
 - experience: list of experience objects, each with:
   - title: job title
@@ -25,7 +26,7 @@ Return a JSON object with the following fields:
 - summary: a 2-3 sentence professional summary of the candidate
 
 Be thorough but accurate. If a field is not found in the CV, use an empty list
-for arrays or an empty string for text fields.
+for arrays, an empty string for text fields, or null for the name field.
 
 CV TEXT:
 {cv_text}
