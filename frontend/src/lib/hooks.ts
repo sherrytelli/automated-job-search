@@ -20,6 +20,7 @@ import {
   type SkillResponse,
   type WorkflowResponse,
 } from "./api";
+import { showError, showSuccess } from "./toast";
 
 export function useProfile() {
   const token = getToken();
@@ -38,6 +39,10 @@ export function useUpdateProfile() {
       put<ProfileResponse>("/profile", data, token),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["profile"] });
+      showSuccess("Profile updated");
+    },
+    onError: (error: Error) => {
+      showError(error.message);
     },
   });
 }
@@ -50,6 +55,10 @@ export function useAddSkills() {
       post<SkillResponse[]>("/profile/skills", { skills }, token),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["profile"] });
+      showSuccess("Skills added");
+    },
+    onError: (error: Error) => {
+      showError(error.message);
     },
   });
 }
@@ -62,6 +71,10 @@ export function useReplaceSkills() {
       put<SkillResponse[]>("/profile/skills", { skills }, token),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["profile"] });
+      showSuccess("Skills updated");
+    },
+    onError: (error: Error) => {
+      showError(error.message);
     },
   });
 }
@@ -75,8 +88,16 @@ export function useUploadCV() {
       formData.append("file", file);
       return post<CVUploadResponse>("/cv/upload", formData, token);
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["profile"] });
+      showSuccess(
+        data.name
+          ? `CV uploaded — profile built for ${data.name}`
+          : "CV uploaded — profile built",
+      );
+    },
+    onError: (error: Error) => {
+      showError(error.message);
     },
   });
 }
@@ -90,6 +111,9 @@ export function useSearchJobs() {
       num_pages?: number;
       date_posted?: string;
     }) => post<JobSearchResponse>("/jobs/search", data, token),
+    onError: (error: Error) => {
+      showError(error.message);
+    },
   });
 }
 
@@ -143,6 +167,10 @@ export function useGenerateReport() {
       post<ReportResponse>("/reports/generate", data, token),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["reports"] });
+      showSuccess("Report generated");
+    },
+    onError: (error: Error) => {
+      showError(error.message);
     },
   });
 }
@@ -169,6 +197,9 @@ export function useRunWorkflow() {
       num_pages?: number;
       report_format?: string;
     }) => post<WorkflowTaskStartResponse>("/workflow/run", data, token),
+    onError: (error: Error) => {
+      showError(error.message);
+    },
   });
 }
 
