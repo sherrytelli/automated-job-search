@@ -64,14 +64,14 @@ async def upload_cv(
         await candidate_repo.clear_submodels(candidate.id)
         candidate = await candidate_repo.update(
             candidate,
-            name=user.email.split("@")[0] if user.email else None,
+            name=extraction.name or (user.email.split("@")[0] if user.email else None),
             email=user.email,
             summary=extraction.summary,
         )
     else:
         candidate = await candidate_repo.create(
             user_id=int(user_id),
-            name=user.email.split("@")[0] if user.email else None,
+            name=extraction.name or (user.email.split("@")[0] if user.email else None),
             email=user.email,
             summary=extraction.summary,
         )
