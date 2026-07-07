@@ -4,6 +4,7 @@ import AuthGuard from "@/components/layout/auth-guard";
 import { useProfile, useRecommendations } from "@/lib/hooks";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import LinkButton from "@/components/link-button";
 import JobCard from "@/components/job-card";
 import Link from "next/link";
@@ -13,9 +14,43 @@ import {
   FolderGit2,
   Trophy,
   ArrowRight,
-  Loader2,
   Upload,
 } from "lucide-react";
+
+function StatsSkeleton() {
+  return (
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      {Array.from({ length: 4 }).map((_, i) => (
+        <Card key={i}>
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <Skeleton className="h-10 w-10 rounded-lg" />
+              <div className="space-y-1">
+                <Skeleton className="h-7 w-12" />
+                <Skeleton className="h-3 w-16" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+function JobCardSkeleton() {
+  return (
+    <Card>
+      <CardContent className="p-4 space-y-3">
+        <Skeleton className="h-5 w-3/4" />
+        <Skeleton className="h-4 w-1/2" />
+        <div className="flex gap-2">
+          <Skeleton className="h-5 w-16" />
+          <Skeleton className="h-5 w-20" />
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
 
 function ProfileStats({ profile }: { profile: NonNullable<ReturnType<typeof useProfile>["data"]> }) {
   const stats = [
@@ -66,8 +101,29 @@ export default function DashboardPage() {
         </div>
 
         {profileLoading ? (
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          <div className="space-y-8">
+            <StatsSkeleton />
+            <Card>
+              <CardHeader className="pb-2">
+                <Skeleton className="h-5 w-20" />
+              </CardHeader>
+              <CardContent>
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-3/4 mt-2" />
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="pb-2">
+                <Skeleton className="h-5 w-16" />
+              </CardHeader>
+              <CardContent>
+                <div className="flex flex-wrap gap-2">
+                  {Array.from({ length: 6 }).map((_, i) => (
+                    <Skeleton key={i} className="h-6 w-20" />
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
           </div>
         ) : !profile ? (
           <Card className="py-12 text-center">
@@ -124,8 +180,10 @@ export default function DashboardPage() {
               </div>
 
               {recsLoading ? (
-                <div className="flex items-center justify-center py-8">
-                  <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                  {Array.from({ length: 3 }).map((_, i) => (
+                    <JobCardSkeleton key={i} />
+                  ))}
                 </div>
               ) : !recommendations?.jobs.length ? (
                 <Card className="py-8 text-center">
