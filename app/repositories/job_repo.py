@@ -1,8 +1,9 @@
-from sqlalchemy import select
+from sqlalchemy import select, or_
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.all import Job, JobMatch, SearchHistory
+from app.core.config import settings
 
 
 class JobRepository:
@@ -74,6 +75,12 @@ class JobRepository:
         similarity_threshold: float = 0.5,
     ) -> list[tuple[Job, float]]:
         """Find jobs similar to the given embedding using cosine similarity."""
+        # Build location filter conditions
+        allowed_locations = settings.ALLOWED_LOCATIONS
+        location_filters = []
+        for loc in allowed_locations:
+            location_filters.append(Job.location.ilike(f"%{loc}%"))
+        
         query = (
             select(
                 Job,
@@ -86,6 +93,7 @@ class JobRepository:
                 Job.description_embedding.cosine_distance(embedding)
                 < (1 - similarity_threshold)
             )
+            .where(or_(*location_filters))
             .order_by("similarity")
             .limit(limit)
         )
