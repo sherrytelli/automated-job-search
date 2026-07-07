@@ -8,6 +8,7 @@ import {
   useSearchJobs,
   useRunWorkflow,
   useWorkflowStatus,
+  useRecommendations,
 } from "@/lib/hooks";
 import { Card, CardContent } from "@/components/ui/card";
 import SearchFilters from "@/components/search-filters";
@@ -21,6 +22,7 @@ export default function JobsPage() {
   const queryClient = useQueryClient();
   const searchJobs = useSearchJobs();
   const runWorkflow = useRunWorkflow();
+  const recommendations = useRecommendations();
   const [taskId, setTaskId] = useState<string | null>(null);
   const workflowStatus = useWorkflowStatus(taskId, !!taskId);
   const [results, setResults] = useState<{
@@ -39,7 +41,7 @@ export default function JobsPage() {
   };
 
   const handleRunWorkflow = () => {
-    runWorkflow.mutate({}, {
+    runWorkflow.mutate({ search_location: "Karachi and Lahore, Pakistan" }, {
       onSuccess: (data) => {
         setTaskId(data.task_id);
       },
@@ -65,18 +67,32 @@ export default function JobsPage() {
               Search for jobs or run the full AI workflow
             </p>
           </div>
-          <Button
-            variant="outline"
-            onClick={handleRunWorkflow}
-            disabled={runWorkflow.isPending || workflowStatus.data?.status === "running" || workflowStatus.data?.status === "pending"}
-          >
-            {runWorkflow.isPending || workflowStatus.data?.status === "running" || workflowStatus.data?.status === "pending" ? (
-              <Loader2 className="h-4 w-4 animate-spin mr-2" />
-            ) : (
-              <Play className="h-4 w-4 mr-2" />
-            )}
-            Run AI Workflow
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              onClick={() => recommendations.refetch()}
+              disabled={recommendations.isFetching}
+            >
+              {recommendations.isFetching ? (
+                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+              ) : (
+                <Search className="h-4 w-4 mr-2" />
+              )}
+              Get Recommendations
+            </Button>
+            <Button
+              variant="outline"
+              onClick={handleRunWorkflow}
+              disabled={runWorkflow.isPending || workflowStatus.data?.status === "running" || workflowStatus.data?.status === "pending"}
+            >
+              {runWorkflow.isPending || workflowStatus.data?.status === "running" || workflowStatus.data?.status === "pending" ? (
+                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+              ) : (
+                <Play className="h-4 w-4 mr-2" />
+              )}
+              Run AI Workflow
+            </Button>
+          </div>
         </div>
 
         {runWorkflow.isError && (
@@ -152,6 +168,30 @@ export default function JobsPage() {
               <h3 className="mt-4 text-lg font-semibold">Search for jobs</h3>
               <p className="mt-2 text-sm text-muted-foreground max-w-md mx-auto">
                 Enter a job title, keyword, or company to search across multiple job platforms.
+              </p>
+            </CardContent>
+          </Card>
+        )}
+
+        {recommendations.data && recommendations.data.jobs.length > 0 && (
+          <div className="mt-8">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
+              <Search className="h-4 w-4" />
+              Found {recommendations.data.total} ranked recommendations
+            </div>
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {recommendations.data.jobs.map((job) => (
+                <JobCard key={job.id} job={job} />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {recommendations.data && recommendations.data.jobs.length === 0 && (
+          <Card className="mt-8 py-8 text-center">
+            <CardContent>
+              <p className="text-muted-foreground">
+                No recommendations available. Upload your CV first, then run the AI Workflow to get personalized job recommendations.
               </p>
             </CardContent>
           </Card>
