@@ -4,9 +4,25 @@ import AuthGuard from "@/components/layout/auth-guard";
 import { useReports, useGenerateReport } from "@/lib/hooks";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
-import { FileText, Loader2, Plus } from "lucide-react";
+import { FileText, Plus } from "lucide-react";
+
+function ReportCardSkeleton() {
+  return (
+    <Card>
+      <CardContent className="p-4 space-y-2">
+        <Skeleton className="h-5 w-3/4" />
+        <div className="flex gap-3">
+          <Skeleton className="h-4 w-16" />
+          <Skeleton className="h-4 w-24" />
+        </div>
+        <Skeleton className="h-4 w-full" />
+      </CardContent>
+    </Card>
+  );
+}
 
 export default function ReportsPage() {
   const { data, isLoading } = useReports();
@@ -28,7 +44,7 @@ export default function ReportsPage() {
           </div>
           <Button onClick={handleGenerate} disabled={generateReport.isPending}>
             {generateReport.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin mr-2" />
+              <span className="h-4 w-4 animate-spin mr-2 rounded-full border-2 border-current border-t-transparent" />
             ) : (
               <Plus className="h-4 w-4 mr-2" />
             )}
@@ -57,8 +73,10 @@ export default function ReportsPage() {
         )}
 
         {isLoading ? (
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          <div className="space-y-3">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <ReportCardSkeleton key={i} />
+            ))}
           </div>
         ) : !data?.reports.length ? (
           <Card className="py-12 text-center">
